@@ -352,6 +352,8 @@ html,body{
 .finale-card .card-face{
   position:relative; inset:auto;
   width:100%; height:100%;
+  transform: none;
+  backface-visibility: visible;
 }
 .finale-card .card-number{
   font-size: clamp(28px, 6vw, 52px);
@@ -608,18 +610,33 @@ function evaluatePair(){
   const dataB = findCardData(uidB);
 
   const isMatch = !dataA.special && !dataB.special && dataA.pairId === dataB.pairId;
+  const bothSpecial = dataA.special && dataB.special;
 
   if(isMatch){
     removePair(uidA, uidB);
-  } else {
-    unflipCard(uidA);
-    unflipCard(uidB);
+    flippedUids = [];
+    lockBoard = false;
+    // esperar a que termine la animación de desaparición antes de comprobar
+    setTimeout(checkForSpecialsOnly, 650);
+    return;
   }
+
+  if(bothSpecial){
+    const remaining = deck.filter(c => !cardEls.get(c.uid).classList.contains('removed'));
+    if(remaining.length === 2){
+      // los dos peces globo son las últimas cartas: disparar el final
+      flippedUids = [];
+      lockBoard = false;
+      setTimeout(() => triggerFinale(remaining), 900);
+      return;
+    }
+  }
+
+  unflipCard(uidA);
+  unflipCard(uidB);
 
   flippedUids = [];
   lockBoard = false;
-
-  checkForSpecialsOnly();
 }
 
 function removePair(uidA, uidB){
