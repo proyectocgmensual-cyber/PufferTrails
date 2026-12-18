@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Memory · Fondo Marino</title>
+<title>Memory · Ocean Floor</title>
 <style>
 
 /* ============================================================
@@ -30,7 +30,11 @@
 
 html,body{
   margin:0; padding:0; height:100%;
-  background: radial-gradient(ellipse at 50% 0%, #4a1c17 0%, var(--wine) 55%, #200a08 100%);
+  /* Ilustración de fondo + velo oscuro en el centro para que las cartas destaquen */
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 50%, rgba(32,10,8,0.55) 0%, rgba(32,10,8,0.25) 60%, rgba(32,10,8,0) 100%),
+    url("assets/fondo_ordenador.jpg") center bottom / cover no-repeat,
+    var(--wine);
   font-family: var(--sans);
   overflow:hidden;
   color:var(--sand);
@@ -52,6 +56,18 @@ html,body{
   justify-content:flex-start;
   overflow:hidden;
 }
+
+@media (orientation: portrait){
+  html,body{
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 50%, rgba(32,10,8,0.55) 0%, rgba(32,10,8,0.25) 60%, rgba(32,10,8,0) 100%),
+      url("assets/fondo_movil.jpg") center bottom / cover no-repeat,
+      var(--wine);
+  }
+}
+
+/* La ilustración ya trae arena, corales y algas: ocultamos los dibujados a mano */
+.seabed-svg, .coral-group, .rock, .seaweed{ display:none !important; }
 
 /* --- decoración ambiental --- */
 .ambient{ position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
@@ -149,6 +165,7 @@ html,body{
   text-align:center;
   padding: clamp(18px, 4vh, 36px) 16px clamp(8px, 2vh, 16px);
   transition: opacity 1s ease, filter 1s ease;
+  text-shadow: 0 2px 10px rgba(32,10,8,0.85), 0 0 2px rgba(32,10,8,0.6);
 }
 .header h1{
   font-family: var(--serif);
@@ -167,7 +184,7 @@ html,body{
   text-transform: uppercase;
   color: var(--gold);
   margin:0;
-  opacity:0.75;
+  opacity:0.95;
 }
 
 /* ============================================================
@@ -194,6 +211,17 @@ html,body{
   width: min(94vw, 420px);
   height: min(74vh, 72vmin, 680px);
   perspective: 1200px;
+}
+
+/* Móvil: tablero 4x6 con proporción 2:3 para que las cartas queden casi cuadradas,
+   sin pasarse del alto disponible (se descuenta la cabecera). */
+@media (max-width: 699px){
+  .board{
+    height:auto;
+    aspect-ratio: 2 / 3;
+    width: min(94vw, 420px, calc((100vh - 150px) * 2 / 3));
+    width: min(94vw, 420px, calc((100dvh - 150px) * 2 / 3));
+  }
 }
 
 @media (min-width: 700px){
@@ -399,7 +427,7 @@ html,body{
 </div>
 
 <div class="finale-overlay" id="finaleOverlay">
-  <div class="finale-title">Los elegidos</div>
+  <div class="finale-title">The Chosen Ones</div>
   <div class="finale-card" id="finaleCard1"></div>
   <div class="finale-card" id="finaleCard2"></div>
 </div>
@@ -523,7 +551,7 @@ function createCardElement(cardData){
   card.dataset.uid = cardData.uid;
   card.setAttribute('tabindex', '0');
   card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', 'Carta boca abajo');
+  card.setAttribute('aria-label', 'Face-down card');
 
   const back = document.createElement('div');
   back.className = 'card-face card-back';
@@ -595,13 +623,13 @@ function handleCardClick(uid){
 function flipCard(uid){
   const el = cardEls.get(uid);
   el.classList.add('flipped');
-  el.setAttribute('aria-label', 'Carta revelada');
+  el.setAttribute('aria-label', 'Revealed card');
 }
 
 function unflipCard(uid){
   const el = cardEls.get(uid);
   el.classList.remove('flipped');
-  el.setAttribute('aria-label', 'Carta boca abajo');
+  el.setAttribute('aria-label', 'Face-down card');
 }
 
 function evaluatePair(){
@@ -721,8 +749,10 @@ function triggerFinale(specialCards){
   boardWrapEl.style.filter = 'blur(3px)';
   boardWrapEl.style.transform = 'scale(0.97)';
 
-  buildFinaleCard(finaleCard1, specialCards[0]);
-  buildFinaleCard(finaleCard2, specialCards[1]);
+  // Mostrar siempre en el orden de la solución (6 y luego 8), sea cual sea su posición en el tablero.
+  const ordered = specialCards.slice().sort((a, b) => a.num - b.num);
+  buildFinaleCard(finaleCard1, ordered[0]);
+  buildFinaleCard(finaleCard2, ordered[1]);
 
   requestAnimationFrame(() => {
     setTimeout(() => {
